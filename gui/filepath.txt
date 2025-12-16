@@ -1,0 +1,778 @@
+javac com/chuka/gradesystem/gui/CoursePanel.java    
+
+ /** ------------------------ INSTRUCTIONS TEXT ------------------------ **/
+    private JScrollPane createInstructions() {
+           JTextArea instructions = new JTextArea(
+         "INSTRUCTIONS FOR STUDENTS:\n\n" +
+            "1. Displays statistics using a GridLayout:\n" +
+            "   - Total Students\n" +
+            "   - Total Courses\n" +
+            "   - Total Grades\n" +
+            "   - Average GPA across students\n" +
+            "2. Shows a list of Honor Roll (GPA >= 3.5).\n" +
+            "3. Demonstrates custom painting using Graphics2D.\n" +
+            "4. Refresh button updates all values.\n"
+        );  
+        instructions.setEditable(false);
+        instructions.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        instructions.setMargin(new Insets(10, 10, 10, 10));
+
+        return new JScrollPane(instructions);
+    } 
+
+
+
+	package com.chuka.gradesystem.service;
+
+import com.chuka.gradesystem.model.*;
+import java.util.List;
+
+/**
+ * DataManager - Interface for Data Persistence
+ * 
+ * This interface demonstrates INTERFACE and ABSTRACTION for data management.
+ * 
+ * Key OOP Concepts:
+ * 1. INTERFACE - Defines contract for data operations
+ * 2. ABSTRACTION - Hides implementation details
+ * 3. POLYMORPHISM - Different implementations can be used interchangeably
+ * 
+ * This interface can have multiple implementations:
+ * - FileDataManager (file-based storage)
+ * - DatabaseDataManager (database storage)
+ * - CloudDataManager (cloud storage)
+ * 
+ * @author Charles David
+ * @course ACSC 223 - Object Oriented Programming (Java 1)
+ * @institution Chuka University
+ */
+public interface DataManager {
+    
+    // ========== STUDENT OPERATIONS ==========
+    
+    /**
+     * Save a student to storage
+     * @param student Student to save
+     * @return true if successful, false otherwise
+     */
+    boolean saveStudent(Student student);
+    
+    /**
+     * Load all students from storage
+     * @return List of all students
+     */
+    List<Student> loadAllStudents();
+    
+    /**
+     * Find a student by ID
+     * @param studentId Student ID
+     * @return Student object or null if not found
+     */
+    Student findStudentById(String studentId);
+    
+    /**
+     * Update an existing student
+     * @param student Student with updated information
+     * @return true if successful, false otherwise
+     */
+    boolean updateStudent(Student student);
+    
+    /**
+     * Delete a student
+     * @param studentId Student ID
+     * @return true if successful, false otherwise
+     */
+    boolean deleteStudent(String studentId);
+    
+    // ========== COURSE OPERATIONS ==========
+    
+    /**
+     * Save a course to storage
+     * @param course Course to save
+     * @return true if successful, false otherwise
+     */
+    boolean saveCourse(Course course);
+    
+    /**
+     * Load all courses from storage
+     * @return List of all courses
+     */
+    List<Course> loadAllCourses();
+    
+    /**
+     * Find a course by code
+     * @param courseCode Course code
+     * @return Course object or null if not found
+     */
+    Course findCourseByCode(String courseCode);
+    
+    /**
+     * Update an existing course
+     * @param course Course with updated information
+     * @return true if successful, false otherwise
+     */
+    boolean updateCourse(Course course);
+    
+    /**
+     * Delete a course
+     * @param courseCode Course code
+     * @return true if successful, false otherwise
+     */
+    boolean deleteCourse(String courseCode);
+    
+    // ========== GRADE OPERATIONS ==========
+    
+    /**
+     * Save a grade to storage
+     * @param grade Grade to save
+     * @return true if successful, false otherwise
+     */
+    boolean saveGrade(Grade grade);
+    
+    /**
+     * Load all grades from storage
+     * @return List of all grades
+     */
+    List<Grade> loadAllGrades();
+    
+    /**
+     * Get all grades for a specific student
+     * @param studentId Student ID
+     * @return List of grades for the student
+     */
+    List<Grade> getGradesByStudent(String studentId);
+    
+    /**
+     * Get all grades for a specific course
+     * @param courseCode Course code
+     * @return List of grades for the course
+     */
+    List<Grade> getGradesByCourse(String courseCode);
+    
+    /**
+     * Delete a grade
+     * @param student Student
+     * @param course Course
+     * @return true if successful, false otherwise
+     */
+    boolean deleteGrade(Student student, Course course);
+    
+    // ========== UTILITY OPERATIONS ==========
+    
+    /**
+     * Save all data to storage
+     * @return true if successful, false otherwise
+     */
+    boolean saveAllData();
+    
+    /**
+     * Load all data from storage
+     * @return true if successful, false otherwise
+     */
+    boolean loadAllData();
+    
+    /**
+     * Clear all data (use with caution!)
+     * @return true if successful, false otherwise
+     */
+    boolean clearAllData();
+}
+
+package com.chuka.gradesystem.service;
+
+import com.chuka.gradesystem.model.*;
+import java.util.List;
+
+/**
+ * GradeService - Implementation of GradeCalculator Interface
+ * 
+ * This class demonstrates INTERFACE IMPLEMENTATION and POLYMORPHISM.
+ * 
+ * Key OOP Concepts:
+ * 1. INTERFACE IMPLEMENTATION - Implements all methods from GradeCalculator
+ * 2. POLYMORPHISM - Can be used wherever GradeCalculator is expected
+ * 3. ENCAPSULATION - Business logic encapsulated in methods
+ * 
+ * @author Charles David
+ * @course ACSC 223 - Object Oriented Programming (Java 1)
+ * @institution Chuka University
+ */
+public class GradeService implements GradeCalculator {
+    
+    /**
+     * Calculate GPA for a list of grades
+     * Formula: GPA = Sum(Grade Point * Credits) / Total Credits
+     * 
+     * @param grades List of grades
+     * @return GPA value (0.0 - 4.0)
+     */
+    @Override
+    public double calculateGPA(List<Grade> grades) {
+        if (grades == null || grades.isEmpty()) {
+            return 0.0;
+        }
+        
+        double totalPoints = 0.0;
+        int totalCredits = 0;
+        
+        for (Grade grade : grades) {
+            Course course = grade.getCourse();
+            if (course != null) {
+                totalPoints += grade.getGradePoint() * course.getCredits();
+                totalCredits += course.getCredits();
+            }
+        }
+        
+        return totalCredits > 0 ? totalPoints / totalCredits : 0.0;
+    }
+    
+    /**
+     * Calculate CGPA (Cumulative GPA) for a student
+     * Uses all grades from the student's record
+     * 
+     * @param student The student
+     * @return CGPA value (0.0 - 4.0)
+     */
+    @Override
+    public double calculateCGPA(Student student) {
+        if (student == null) {
+            return 0.0;
+        }
+        
+        return calculateGPA(student.getGrades());
+    }
+    
+    /**
+     * Get letter grade based on numerical score
+     * Grading Scale:
+     * A: 70-100
+     * B: 60-69
+     * C: 50-59
+     * D: 40-49
+     * F: 0-39
+     * 
+     * @param score Numerical score (0-100)
+     * @return Letter grade
+     */
+    @Override
+    public String getLetterGrade(double score) {
+        if (score >= 70) {
+            return "A";
+        } else if (score >= 60) {
+            return "B";
+        } else if (score >= 50) {
+            return "C";
+        } else if (score >= 40) {
+            return "D";
+        } else {
+            return "F";
+        }
+    }
+    
+    /**
+     * Get grade point based on letter grade
+     * Grade Points:
+     * A: 4.0, B: 3.0, C: 2.0, D: 1.0, F: 0.0
+     * 
+     * @param letterGrade Letter grade
+     * @return Grade point
+     */
+    @Override
+    public double getGradePoint(String letterGrade) {
+        if (letterGrade == null) {
+            return 0.0;
+        }
+        
+        switch (letterGrade.toUpperCase()) {
+            case "A":
+                return 4.0;
+            case "B":
+                return 3.0;
+            case "C":
+                return 2.0;
+            case "D":
+                return 1.0;
+            case "F":
+            default:
+                return 0.0;
+        }
+    }
+    
+    /**
+     * Calculate total credits for a list of grades
+     * 
+     * @param grades List of grades
+     * @return Total credits
+     */
+    @Override
+    public int calculateTotalCredits(List<Grade> grades) {
+        if (grades == null || grades.isEmpty()) {
+            return 0;
+        }
+        
+        int total = 0;
+        for (Grade grade : grades) {
+            Course course = grade.getCourse();
+            if (course != null) {
+                total += course.getCredits();
+            }
+        }
+        
+        return total;
+    }
+    
+    /**
+     * Check if student is on honor roll
+     * Honor Roll: GPA >= 3.5
+     * 
+     * @param student The student
+     * @return true if on honor roll, false otherwise
+     */
+    @Override
+    public boolean isHonorRoll(Student student) {
+        if (student == null) {
+            return false;
+        }
+        
+        double cgpa = calculateCGPA(student);
+        return cgpa >= 3.5;
+    }
+    
+    /**
+     * Get class standing based on GPA
+     * Classification:
+     * First Class: GPA >= 3.5
+     * Second Class Upper: GPA >= 3.0
+     * Second Class Lower: GPA >= 2.5
+     * Pass: GPA >= 2.0
+     * Fail: GPA < 2.0
+     * 
+     * @param gpa The GPA value
+     * @return Class standing
+     */
+    @Override
+    public String getClassStanding(double gpa) {
+        if (gpa >= 3.5) {
+            return "First Class";
+        } else if (gpa >= 3.0) {
+            return "Second Class Upper";
+        } else if (gpa >= 2.5) {
+            return "Second Class Lower";
+        } else if (gpa >= 2.0) {
+            return "Pass";
+        } else {
+            return "Fail";
+        }
+    }
+    
+    /**
+     * Additional utility method: Get grade statistics
+     * @param grades List of grades
+     * @return Statistics string
+     */
+    public String getGradeStatistics(List<Grade> grades) {
+        if (grades == null || grades.isEmpty()) {
+            return "No grades available";
+        }
+        
+        int countA = 0, countB = 0, countC = 0, countD = 0, countF = 0;
+        double totalScore = 0.0;
+        
+        for (Grade grade : grades) {
+            totalScore += grade.getScore();
+            String letter = grade.getLetterGrade();
+            
+            switch (letter) {
+                case "A": countA++; break;
+                case "B": countB++; break;
+                case "C": countC++; break;
+                case "D": countD++; break;
+                case "F": countF++; break;
+            }
+        }
+        
+        double averageScore = totalScore / grades.size();
+        double gpa = calculateGPA(grades);
+        
+        StringBuilder stats = new StringBuilder();
+        stats.append("=== GRADE STATISTICS ===\n");
+        stats.append(String.format("Total Courses: %d\n", grades.size()));
+        stats.append(String.format("Average Score: %.2f\n", averageScore));
+        stats.append(String.format("GPA: %.2f\n", gpa));
+        stats.append(String.format("Class Standing: %s\n", getClassStanding(gpa)));
+        stats.append("\nGrade Distribution:\n");
+        stats.append(String.format("A: %d\n", countA));
+        stats.append(String.format("B: %d\n", countB));
+        stats.append(String.format("C: %d\n", countC));
+        stats.append(String.format("D: %d\n", countD));
+        stats.append(String.format("F: %d\n", countF));
+        
+        return stats.toString();
+    }
+}
+
+package com.chuka.gradesystem.model;
+
+import java.io.Serializable;
+
+/**
+ * Grade - Model Class
+ * 
+ * This class represents a grade for a student in a specific course.
+ * Demonstrates ENCAPSULATION and BUSINESS LOGIC implementation.
+ * 
+ * Key OOP Concepts:
+ * 1. ENCAPSULATION - Private fields with controlled access
+ * 2. COMPOSITION - Grade HAS-A Student and HAS-A Course
+ * 3. BUSINESS LOGIC - Grade calculation methods
+ * 
+ * @author Charles David
+ * @course ACSC 223 - Object Oriented Programming (Java 1)
+ * @institution Chuka University
+ */
+public class Grade implements Serializable {
+    
+    // Private fields
+    private Student student;
+    private Course course;
+    private double score;          // Numerical score (0-100)
+    private String letterGrade;    // Letter grade (A, B, C, D, F)
+    private double gradePoint;     // Grade point (0.0-4.0)
+    private String semester;
+    
+    /**
+     * Default Constructor
+     */
+    public Grade() {
+    }
+    
+    /**
+     * Parameterized Constructor
+     * @param student The student
+     * @param course The course
+     * @param score The numerical score
+     * @param semester The semester
+     */
+    public Grade(Student student, Course course, double score, String semester) {
+        this.student = student;
+        this.course = course;
+        this.score = score;
+        this.semester = semester;
+        // Automatically calculate letter grade and grade point
+        calculateLetterGrade();
+        calculateGradePoint();
+    }
+    
+    // GETTERS
+    
+    public Student getStudent() {
+        return student;
+    }
+    
+    public Course getCourse() {
+        return course;
+    }
+    
+    public double getScore() {
+        return score;
+    }
+    
+    public String getLetterGrade() {
+        return letterGrade;
+    }
+    
+    public double getGradePoint() {
+        return gradePoint;
+    }
+    
+    public String getSemester() {
+        return semester;
+    }
+    
+    // SETTERS
+    
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+    
+    public void setCourse(Course course) {
+        this.course = course;
+    }
+    
+    /**
+     * Set score and automatically recalculate letter grade and grade point
+     * Demonstrates encapsulation - internal state is automatically updated
+     * @param score Numerical score (0-100)
+     */
+    public void setScore(double score) {
+        if (score < 0 || score > 100) {
+            throw new IllegalArgumentException("Score must be between 0 and 100");
+        }
+        this.score = score;
+        calculateLetterGrade();
+        calculateGradePoint();
+    }
+    
+    public void setSemester(String semester) {
+        this.semester = semester;
+    }
+    
+    // BUSINESS LOGIC METHODS
+    
+    /**
+     * Calculate letter grade based on score
+     * Grading Scale:
+     * A: 70-100
+     * B: 60-69
+     * C: 50-59
+     * D: 40-49
+     * F: 0-39
+     */
+    private void calculateLetterGrade() {
+        if (score >= 70) {
+            letterGrade = "A";
+        } else if (score >= 60) {
+            letterGrade = "B";
+        } else if (score >= 50) {
+            letterGrade = "C";
+        } else if (score >= 40) {
+            letterGrade = "D";
+        } else {
+            letterGrade = "F";
+        }
+    }
+    
+    /**
+     * Calculate grade point based on letter grade
+     * Grade Points:
+     * A: 4.0
+     * B: 3.0
+     * C: 2.0
+     * D: 1.0
+     * F: 0.0
+     */
+    private void calculateGradePoint() {
+        switch (letterGrade) {
+            case "A":
+                gradePoint = 4.0;
+                break;
+            case "B":
+                gradePoint = 3.0;
+                break;
+            case "C":
+                gradePoint = 2.0;
+                break;
+            case "D":
+                gradePoint = 1.0;
+                break;
+            case "F":
+                gradePoint = 0.0;
+                break;
+            default:
+                gradePoint = 0.0;
+        }
+    }
+    
+    /**
+     * Check if the grade is passing
+     * @return true if passing (D or above), false otherwise
+     */
+    public boolean isPassing() {
+        return score >= 40;
+    }
+    
+    /**
+     * Get grade status
+     * @return Status string (Excellent, Good, Average, Poor, Fail)
+     */
+    public String getGradeStatus() {
+        if (score >= 70) {
+            return "Excellent";
+        } else if (score >= 60) {
+            return "Good";
+        } else if (score >= 50) {
+            return "Average";
+        } else if (score >= 40) {
+            return "Poor";
+        } else {
+            return "Fail";
+        }
+    }
+    
+    /**
+     * Get full grade details
+     * @return Formatted grade information
+     */
+    public String getDetails() {
+        return String.format("Course: %s\nScore: %.2f\nLetter Grade: %s\nGrade Point: %.1f\nStatus: %s",
+                course.getCourseName(), score, letterGrade, gradePoint, getGradeStatus());
+    }
+    
+    /**
+     * toString method for string representation
+     * @return String representation of Grade
+     */
+    @Override
+    public String toString() {
+        return String.format("%s: %.2f (%s)", 
+                course.getCourseCode(), score, letterGrade);
+    }
+}
+
+package com.chuka.gradesystem.model;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+/**
+ * Course - Model Class
+ * 
+ * This class demonstrates ENCAPSULATION in OOP.
+ * 
+ * Key OOP Concepts:
+ * 1. ENCAPSULATION - All fields are private with public getters/setters
+ * 2. DATA HIDING - Internal state is protected from external modification
+ * 
+ * @author Charles David
+ * @course ACSC 223 - Object Oriented Programming (Java 1)
+ * @institution Chuka University
+ */
+public class Course implements Serializable {
+    
+    // Private fields - ENCAPSULATION
+    private String courseCode;
+    private String courseName;
+    private int credits;
+    private String instructor;
+    private String description;
+    
+    /**
+     * Default Constructor
+     */
+    public Course() {
+    }
+    
+    /**
+     * Parameterized Constructor
+     * @param courseCode Unique course code (e.g., ACSC 223)
+     * @param courseName Name of the course
+     * @param credits Number of credit hours
+     * @param instructor Instructor name
+     */
+    public Course(String courseCode, String courseName, int credits, String instructor) {
+        this.courseCode = courseCode;
+        this.courseName = courseName;
+        this.credits = credits;
+        this.instructor = instructor;
+    }
+    
+    /**
+     * Full Parameterized Constructor
+     * @param courseCode Unique course code
+     * @param courseName Name of the course
+     * @param credits Number of credit hours
+     * @param instructor Instructor name
+     * @param description Course description
+     */
+    public Course(String courseCode, String courseName, int credits, 
+                  String instructor, String description) {
+        this.courseCode = courseCode;
+        this.courseName = courseName;
+        this.credits = credits;
+        this.instructor = instructor;
+        this.description = description;
+    }
+    
+    // GETTERS - Provide READ access to private fields
+    
+    public String getCourseCode() {
+        return courseCode;
+    }
+    
+    public String getCourseName() {
+        return courseName;
+    }
+    
+    public int getCredits() {
+        return credits;
+    }
+    
+    public String getInstructor() {
+        return instructor;
+    }
+    
+    public String getDescription() {
+        return description;
+    }
+    
+    // SETTERS - Provide WRITE access to private fields with validation
+    
+    public void setCourseCode(String courseCode) {
+        this.courseCode = courseCode;
+    }
+    
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
+    }
+    
+    /**
+     * Set credits with validation
+     * Demonstrates encapsulation - we can add business logic in setters
+     * @param credits Number of credit hours
+     */
+    public void setCredits(int credits) {
+        if (credits < 0) {
+            throw new IllegalArgumentException("Credits cannot be negative");
+        }
+        this.credits = credits;
+    }
+    
+    public void setInstructor(String instructor) {
+        this.instructor = instructor;
+    }
+    
+    public void setDescription(String description) {
+        this.description = description;
+    }
+    
+    /**
+     * Get full course information
+     * @return Formatted course details
+     */
+    public String getFullDetails() {
+        return String.format("%s - %s (%d credits)\nInstructor: %s",
+                courseCode, courseName, credits, instructor);
+    }
+    
+    /**
+     * equals method for comparing Course objects
+     * Two courses are equal if they have the same course code
+     * @param o Object to compare
+     * @return true if equal, false otherwise
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Course course = (Course) o;
+        return Objects.equals(courseCode, course.courseCode);
+    }
+    
+    /**
+     * hashCode method for hash-based collections
+     * @return hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(courseCode);
+    }
+    
+    /**
+     * toString method for string representation
+     * @return String representation of Course
+     */
+    @Override
+    public String toString() {
+        return courseCode + " - " + courseName;
+    }
+}
